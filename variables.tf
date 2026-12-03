@@ -46,6 +46,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.network_security_rules : (
+        !strcontains(v.name, "/") && !strcontains(v.name, "\\") && !strcontains(v.name, "?") && !strcontains(v.name, "%")
+      )
+    ])
+    error_message = "must not contain any of: /\\?%"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_security_rules : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -70,10 +78,34 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.network_security_rules : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_security_rules : (
         v.description == null || (length(v.description) >= 0 && length(v.description) <= 140)
       )
     ])
     error_message = "must be between 0 and 140 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_security_rules : (
+        contains(["Ah", "*", "Esp", "Icmp", "Tcp", "Udp"], v.protocol)
+      )
+    ])
+    error_message = "must be one of: Ah, *, Esp, Icmp, Tcp, Udp"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_security_rules : (
+        contains(["Allow", "Deny"], v.access)
+      )
+    ])
+    error_message = "must be one of: Allow, Deny"
   }
   validation {
     condition = alltrue([
@@ -83,6 +115,13 @@ EOT
     ])
     error_message = "must be between 100 and 4096"
   }
-  # Note: 5 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  validation {
+    condition = alltrue([
+      for k, v in var.network_security_rules : (
+        contains(["Inbound", "Outbound"], v.direction)
+      )
+    ])
+    error_message = "must be one of: Inbound, Outbound"
+  }
 }
 
